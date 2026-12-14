@@ -9,38 +9,20 @@ on:
 jobs:
   build_image:
     name: Push container image to GitHub Packages
-    runs-on: ubuntu-latest
+    uses: docker/github-builder/.github/workflows/build.yml@484676bccc2a2e573625b1b506d935e1224ee334 # v1.21.0
     permissions:
       packages: write
       contents: read
-    steps:
-      - name: Check out the repo
-        uses: actions/checkout@v7.0.1
-
-      - name: Generate SOURCE_DATE_EPOCH
-        run: |
-          echo "SOURCE_DATE_EPOCH=$(git log -1 --pretty=%ct)" >> $GITHUB_ENV
-
-      - name: Docker meta
-        id: meta
-        uses: docker/metadata-action@v6.2.0
-        with:
-          images: ghcr.io/yufushiro/furoskey-birdwatch
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build container image
-        uses: docker/build-push-action@v7.4.0
-        with:
-          context: .
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          outputs: |
-            type=image,push=true,oci-mediatypes=true,compression=zstd,rewrite-timestamp=true
-        env:
-          SOURCE_DATE_EPOCH: ${{ env.SOURCE_DATE_EPOCH }}
+      id-token: write
+    with:
+      output: image
+      push: true
+      meta-images: ghcr.io/yufushiro/furoskey-birdwatch
+      set-meta-labels: true
+      compression: zstd
+      source-date-epoch: commit
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ toJSON(github.actor) }}
+          password: ${{ toJSON(secrets.GITHUB_TOKEN) }}
